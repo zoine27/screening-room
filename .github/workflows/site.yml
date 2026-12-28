@@ -1,0 +1,28 @@
+name: site
+on: {push: {branches: [main]}, schedule: [{cron: '7,37 * * * *'}], workflow_dispatch: {}}
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: site}
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages}
+    steps:
+      - uses: actions/checkout@v4
+      - id: t
+        run: |
+          if [ ! -f site/until.txt ]; then echo "do=none" >> $GITHUB_OUTPUT
+          elif [ $(date +%s) -ge $(cat site/until.txt) ]; then echo "do=wipe" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event_name }}" = schedule ]; then echo "do=none" >> $GITHUB_OUTPUT
+          else echo "do=deploy" >> $GITHUB_OUTPUT; fi
+      - if: steps.t.outputs.do == 'wipe'
+        run: |
+          mkdir out; cp site/expired/index.html out/index.html; rm -rf site; mv out site
+      - if: steps.t.outputs.do != 'none'
+        uses: actions/upload-pages-artifact@v3
+        with: {path: site, retention-days: 1}
+      - if: steps.t.outputs.do != 'none'
+        uses: actions/deploy-pages@v4
+      - if: steps.t.outputs.do == 'wipe'
+        run: |
+          git config user.name site; git config user.email site@users.noreply.github.com
+          git checkout --orphan clean; git add -A; git commit -qm "expired"; git push -f origin clean:main
