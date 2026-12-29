@@ -3,3 +3,4 @@ build.mjs
 .claude/
 PRIVATE_LINK_KEY_*.txt
 build_page.mjs
+add_item.mjs
