@@ -1,3 +1,5 @@
 PRIVATE_LINK_KEY.txt
 build.mjs
 .claude/
+PRIVATE_LINK_KEY_*.txt
+build_page.mjs
